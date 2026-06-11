@@ -1,0 +1,1124 @@
+// Export all configure functions and make them globally available
+
+import { qCapabilityCurve15MwOffshoreWtgJson } from './staticGeneratorDialog.js';
+
+/** Default scaling for load/gen/sgen etc.: use "1" when value is "0", null, undefined, or empty */
+function defaultScaling(value) {
+    if (value == null || value === "" || value === "0") return "1";
+    return String(value);
+}
+
+export function configureExternalGridAttributes(grafka, vertex, options = {}) {
+    
+    // Create XML document
+    var g = mxUtils.createXmlDocument().createElement("object");
+    
+    g.setAttribute("name", "External Grid");
+    g.setAttribute("Load_flow_parameters", "");
+    g.setAttribute("vm_pu", options.vm_pu || "1");
+    g.setAttribute("va_degree", options.va_degree || "0");
+    //g.setAttribute("in_service", true);
+
+    //Short-circuit 
+    g.setAttribute("Short_circuit_parameters", "");
+    g.setAttribute("s_sc_max_mva", options.s_sc_max_mva != null ? String(options.s_sc_max_mva) : "1000000.0");    
+    g.setAttribute("s_sc_min_mva", options.s_sc_min_mva != null ? String(options.s_sc_min_mva) : "0");
+    g.setAttribute("rx_max", options.rx_max != null ? String(options.rx_max) : "0");
+    g.setAttribute("rx_min", options.rx_min != null ? String(options.rx_min) : "0");
+    g.setAttribute("r0x0_max", options.r0x0_max != null ? String(options.r0x0_max) : "0");
+    g.setAttribute("x0x_max", options.x0x_max != null ? String(options.x0x_max) : "0");
+
+    // Harmonic analysis parameters (OpenDSS Vsource)
+    g.setAttribute("Harmonic_parameters", "");
+    g.setAttribute("spectrum", options.spectrum || "defaultvsource");
+    g.setAttribute("spectrum_csv", options.spectrum_csv || "");
+
+    // OPF coupling economics / bounds (optional; OPF dialog can override per run)
+    g.setAttribute("OPF_coupling_parameters", "");
+    g.setAttribute("max_p_mw", String(options.max_p_mw ?? 0));
+    g.setAttribute("min_p_mw", String(options.min_p_mw ?? 0));
+    g.setAttribute("max_q_mvar", String(options.max_q_mvar ?? 0));
+    g.setAttribute("min_q_mvar", String(options.min_q_mvar ?? 0));
+    g.setAttribute("controllable", String(options.controllable ?? false));
+    g.setAttribute("opf_marginal_cost_eur_per_mwh", String(options.opf_marginal_cost_eur_per_mwh ?? ""));
+    g.setAttribute("opf_cp2_eur_per_mw2", String(options.opf_cp2_eur_per_mw2 ?? ""));
+    g.setAttribute("opf_cost_currency", String(options.opf_cost_currency ?? "EUR"));
+
+    // Economic parameters
+    g.setAttribute("Economic_parameters", "");
+    g.setAttribute("cost_per_unit_by_currency", options.cost_per_unit_by_currency || "{}");
+
+    // Set the new value for the vertex
+    grafka.getModel().setValue(vertex, g);
+    
+    
+    //podpisz external grid
+    grafka.insertVertex(vertex, null, 'External Grid', 0.5, -0.25, 0, 0, null, true);
+            
+}
+
+export function configureGeneratorAttributes(grafka, vertex, options = {}) {
+
+    // Create XML document
+    var g = mxUtils.createXmlDocument().createElement("object");
+    g.setAttribute("name", "Generator");                
+    g.setAttribute("Load_flow_parameters", "");
+    g.setAttribute("p_mw", options.p_mw || "0");
+    g.setAttribute("vm_pu", options.vm_pu || "1");
+    g.setAttribute("sn_mva", options.sn_mva || "0");
+    g.setAttribute("scaling", defaultScaling(options.scaling));
+    g.setAttribute("slack", (options.slack === true || options.slack === 'true') ? "true" : "false");
+    // g.setAttribute("in_service", true);                
+
+    //short-circuit
+    g.setAttribute("Short_circuit_parameters", "");
+    g.setAttribute("vn_kv", options.vn_kv || "0");
+    g.setAttribute("xdss_pu", options.xdss_pu || "0");
+    g.setAttribute("rdss_ohm", options.rdss_ohm || "0");
+    g.setAttribute("cos_phi", options.cos_phi || "0");
+    g.setAttribute("pg_percent", options.pg_percent || "0");
+    g.setAttribute("power_station_trafo", options.power_station_trafo || "0");
+    
+
+    //Optimal Power Flow
+    /*
+    g.setAttribute("controllable", true);
+    g.setAttribute("max_p_mw", "0");
+    g.setAttribute("min_p_mw", "0");
+    g.setAttribute("max_q_mvar", "0");
+    g.setAttribute("min_q_mvar", "0");
+    g.setAttribute("min_vm_pu", "0");
+    g.setAttribute("max_vm_pu", "0");*/
+
+    //distributed power flow
+    //g.setAttribute("slack_weight", "0"); 
+
+    // Harmonic analysis parameters (OpenDSS)
+    // Reference: https://opendss.epri.com/Properties9.html
+    g.setAttribute("Harmonic_parameters", "");
+    g.setAttribute("spectrum", options.spectrum || "defaultgen");
+    g.setAttribute("spectrum_csv", options.spectrum_csv || "");
+    g.setAttribute("Xdpp", options.Xdpp || "0.20");
+    g.setAttribute("XRdp", options.XRdp || "20");
+
+    // Economic parameters
+    g.setAttribute("Economic_parameters", "");
+    g.setAttribute("cost_per_unit_by_currency", options.cost_per_unit_by_currency || "{}");
+
+    g.setAttribute("opf_marginal_cost_eur_per_mwh", String(options.opf_marginal_cost_eur_per_mwh ?? ""));
+    g.setAttribute("opf_cp2_eur_per_mw2", String(options.opf_cp2_eur_per_mw2 ?? ""));
+    g.setAttribute("opf_cost_currency", options.opf_cost_currency != null ? String(options.opf_cost_currency) : "EUR");
+
+    grafka.getModel().setValue(vertex, g)
+
+    grafka.insertVertex(vertex, null, 'Generator', 0.5, 1.1, 0, 0, null, true);
+}
+
+export function configureStaticGeneratorAttributes(grafka, vertex, options = {}) {
+
+
+    var g = mxUtils.createXmlDocument().createElement("object");
+    g.setAttribute("name", "Static Generator");
+    g.setAttribute("Load_flow_parameters", "");
+    g.setAttribute("p_mw", options.p_mw || "0");
+    g.setAttribute("q_mvar", options.q_mvar ||  "0");
+    g.setAttribute("sn_mva", options.sn_mva ||  "0");
+    g.setAttribute("scaling", defaultScaling(options.scaling));
+    g.setAttribute("type",  options.type || "Wye");
+    //g.setAttribute("in_service", true);
+
+    //short-circuit
+    g.setAttribute("Short_circuit_parameters", "");
+    g.setAttribute("k", options.k ||  "0");
+    g.setAttribute("rx", options.rx ||  "0");
+    g.setAttribute("generator_type", options.generator_type ||  "async");
+    g.setAttribute("lrc_pu", options.lrc_pu ||  "0.0");
+    g.setAttribute("max_ik_ka", options.max_ik_ka ||  "0.0");
+    g.setAttribute("kappa", options.kappa ||  "0.0");
+    g.setAttribute("current_source", options.current_source || true);
+
+    // OPF (pandapower — https://pandapower.readthedocs.io/en/latest/opf/pypower_run.html)
+    g.setAttribute("OPF_parameters", "");
+    g.setAttribute("controllable", String(options.controllable ?? false));
+    g.setAttribute("min_p_mw", String(options.min_p_mw ?? "0"));
+    g.setAttribute("max_p_mw", String(options.max_p_mw ?? "1"));
+    g.setAttribute("min_q_mvar", String(options.min_q_mvar ?? "-1"));
+    g.setAttribute("max_q_mvar", String(options.max_q_mvar ?? "1"));
+    g.setAttribute("opf_marginal_cost_eur_per_mwh", String(options.opf_marginal_cost_eur_per_mwh ?? ""));
+    g.setAttribute("opf_cp2_eur_per_mw2", String(options.opf_cp2_eur_per_mw2 ?? ""));
+    g.setAttribute("opf_cost_currency", String(options.opf_cost_currency ?? "EUR"));
+
+    // Harmonic analysis parameters (OpenDSS)
+    // Reference: https://opendss.epri.com/Properties9.html
+    g.setAttribute("Harmonic_parameters", "");
+    g.setAttribute("spectrum", options.spectrum || "defaultgen");
+    g.setAttribute("spectrum_csv", options.spectrum_csv || "");
+    g.setAttribute("Xdpp", options.Xdpp || "0.20");
+    g.setAttribute("XRdp", options.XRdp || "20");
+
+    // Economic parameters
+    g.setAttribute("Economic_parameters", "");
+    g.setAttribute("cost_per_unit_by_currency", options.cost_per_unit_by_currency || "{}");
+
+    // pandapower Q capability curve (net.q_capability_curve_table)
+    const qcapOn = options.reactive_capability_curve === true || options.reactive_capability_curve === 'true';
+    g.setAttribute("reactive_capability_curve", qcapOn ? "true" : "false");
+    g.setAttribute("curve_style", options.curve_style || "straightLineYValues");
+    g.setAttribute("q_capability_curve_json", options.q_capability_curve_json || qCapabilityCurve15MwOffshoreWtgJson);
+
+    grafka.getModel().setValue(vertex, g)
+
+    //podpisz 
+    grafka.insertVertex(vertex, null, 'Static Generator', 0.5, 1.1, 0, 0, null, true);
+    
+}
+
+export function configureAsymmetricStaticGeneratorAttributes(grafka, vertex, options = {}) {
+    
+    var g = mxUtils.createXmlDocument().createElement("object");
+    g.setAttribute("name", "Asymmetric Static Generator");
+    g.setAttribute("Load_flow_parameters", "");
+    g.setAttribute("p_a_mw", options.p_a_mw || "0");
+    g.setAttribute("p_b_mw", options.p_b_mw || "0");
+    g.setAttribute("p_c_mw", options.p_c_mw || "0");
+    g.setAttribute("q_a_mvar", options.q_a_mvar || "0");
+    g.setAttribute("q_b_mvar", options.q_b_mvar || "0");
+    g.setAttribute("q_c_mvar", options.q_c_mvar || "0");
+    g.setAttribute("sn_mva", options.sn_mva || "0");
+    g.setAttribute("scaling", defaultScaling(options.scaling));
+    g.setAttribute("type", options.type || "Wye");
+    // g.setAttribute("in_service", true); //in_service nie działa
+
+    // Economic parameters
+    g.setAttribute("Economic_parameters", "");
+    g.setAttribute("cost_per_unit_by_currency", options.cost_per_unit_by_currency || "{}");
+
+    grafka.getModel().setValue(vertex, g)
+
+    //podpisz 
+    grafka.insertVertex(vertex, null, 'Asymmetric Static Generator', 0.5, 1.1, 0, 0, null, true);
+
+}
+
+export function configureBusAttributes(grafka, vertex, options = {}) {
+    // Create XML document
+    var g = mxUtils.createXmlDocument().createElement("object");
+
+    // Set label (use existing parametry or empty string)
+    
+    g.setAttribute("name", options.name ||"Bus"); 
+ 
+    g.setAttribute("Load_flow_parameters", "");
+    g.setAttribute("vn_kv", options.vn_kv || "0");
+     
+    //g.setAttribute("type", "b");
+    //g.setAttribute("in_service", true); //in_service nie działa
+
+    g.setAttribute("OPF_parameters", "");
+    g.setAttribute(
+        "min_vm_pu",
+        options.min_vm_pu != null && options.min_vm_pu !== "" ? String(options.min_vm_pu) : "0.9",
+    );
+    g.setAttribute(
+        "max_vm_pu",
+        options.max_vm_pu != null && options.max_vm_pu !== "" ? String(options.max_vm_pu) : "1.1",
+    );
+
+    // Economic parameters
+    g.setAttribute("Economic_parameters", "");
+    g.setAttribute("cost_per_unit_by_currency", options.cost_per_unit_by_currency || "{}");
+
+    // Set the new value for the vertex
+    grafka.getModel().setValue(vertex, g);
+    //set label (labelY: -0.5 = above, 1.1 = below; default above). Label on left (x=0, align=left)
+    var ly = options.labelY != null ? options.labelY : -0.5;
+    grafka.insertVertex(vertex, null, options.name || "Bus" , 0, ly, 0, 0, "align=left", true);   
+}
+
+export function configureTransformerAttributes(grafka, vertex, options = {}) {
+
+    var g = mxUtils.createXmlDocument().createElement("object");
+
+    g.setAttribute("name", "Transformer");
+
+    g.setAttribute("parameters", true);  //na potrzeby wyboru elementu z biblioteki
+    g.setAttribute("name", options.name ||"-");
+    g.setAttribute("term_label_0", options.term_label_0 != null ? options.term_label_0 : "HV");
+    g.setAttribute("term_label_1", options.term_label_1 != null ? options.term_label_1 : "LV");
+    g.setAttribute("Load_flow_parameters", "")
+    g.setAttribute("sn_mva", options.sn_mva || "0");
+    g.setAttribute("vn_hv_kv", options.vn_hv_kv || "0");
+    g.setAttribute("vn_lv_kv", options.vn_lv_kv || "0");
+
+    g.setAttribute("Short_circuit_parameters", "");
+    g.setAttribute("vkr_percent", options.vkr_percent || "0");
+    g.setAttribute("vk_percent", options.vk_percent || "10");
+    g.setAttribute("pfe_kw", options.pfe_kw || "0");
+    g.setAttribute("i0_percent", options.i0_percent || "0");
+    g.setAttribute("vector_group", options.vector_group || "Dyn");
+    g.setAttribute("vk0_percent", options.vk0_percent || "0");
+    g.setAttribute("vkr0_percent", options.vkr0_percent || "0");
+    g.setAttribute("mag0_percent", options.mag0_percent || "0");
+    g.setAttribute("si0_hv_partial", options.si0_hv_partial || "0");
+
+    //Optional
+    //g.setAttribute("in_service", true); //in_service nie działa
+    g.setAttribute("Optional_parameters", "");
+    g.setAttribute("parallel", options.parallel || "1");
+    g.setAttribute("shift_degree", options.shift_degree || "0");
+    g.setAttribute("tap_side", options.tap_side || "hv");
+    g.setAttribute("tap_pos", options.tap_pos || "0");
+    g.setAttribute("tap_neutral", options.tap_neutral || "0");
+    g.setAttribute("tap_max", options.tap_max || "0");
+    g.setAttribute("tap_min", options.tap_min ||"0");
+    g.setAttribute("tap_step_percent", options.tap_step_percent || "0");
+    g.setAttribute("tap_step_degree", options.tap_step_degree ||"0");
+    g.setAttribute("tap_phase_shifter", false);
+    g.setAttribute("tap_changer_type", options.tap_changer_type || "Ratio"); // pandapower 3.0+: "Ratio", "Symmetrical", or "Ideal"
+
+    g.setAttribute("OPF_parameters", "");
+    g.setAttribute("max_loading_percent", options.max_loading_percent != null ? String(options.max_loading_percent) : "0");
+
+    // Harmonic analysis parameters (OpenDSS Transformer)
+    g.setAttribute("Harmonic_parameters", "");
+    g.setAttribute("XRConst", options.XRConst || "No");
+
+    // Economic parameters
+    g.setAttribute("Economic_parameters", "");
+    g.setAttribute("cost_per_unit_by_currency", options.cost_per_unit_by_currency || "{}");
+
+    grafka.getModel().setValue(vertex, g)
+
+    // grafka.insertVertex(umieszczonaCell, null, 'Transformer', -0.25, 0, 0, 0, null, true);
+}
+
+export function configureThreeWindingTransformerAttributes(grafka, vertex, options = {}) {
+    var g = mxUtils.createXmlDocument().createElement("object");
+    g.setAttribute("name", "Three winding transformer");
+
+    g.setAttribute("parameters", true);  //na potrzeby wyboru elementu z biblioteki
+
+    g.setAttribute("name", "-"); 
+    g.setAttribute("term_label_0", options.term_label_0 != null ? options.term_label_0 : "HV");
+    g.setAttribute("term_label_1", options.term_label_1 != null ? options.term_label_1 : "MV");
+    g.setAttribute("term_label_2", options.term_label_2 != null ? options.term_label_2 : "LV");
+
+    //INPUT
+    g.setAttribute("Load_flow_parameters", "");
+    g.setAttribute("sn_hv_mva", "0");
+    g.setAttribute("sn_mv_mva", "0");
+    g.setAttribute("sn_lv_mva", "0");
+
+    g.setAttribute("vn_hv_kv", "0");
+    g.setAttribute("vn_mv_kv", "0");
+    g.setAttribute("vn_lv_kv", "0");
+
+    g.setAttribute("vk_hv_percent", "0");
+    g.setAttribute("vk_mv_percent", "0");
+    g.setAttribute("vk_lv_percent", "0");
+
+
+    g.setAttribute("Short_circuit_parameters", "");
+    g.setAttribute("vkr_hv_percent", "0");
+    g.setAttribute("vkr_mv_percent", "0");
+    g.setAttribute("vkr_lv_percent", "0");
+
+    g.setAttribute("pfe_kw", "0");
+    g.setAttribute("i0_percent", "0");
+
+    g.setAttribute("vk0_hv_percent", "0");
+    g.setAttribute("vk0_mv_percent", "0");
+    g.setAttribute("vk0_lv_percent", "0");
+    g.setAttribute("vkr0_hv_percent", "0");
+    g.setAttribute("vkr0_mv_percent", "0");
+    g.setAttribute("vkr0_lv_percent", "0");
+    g.setAttribute("vector_group", "0");  //vector_group (list of String) - Vector group of the transformer3w
+
+
+    //OPTIONAL
+    g.setAttribute("Optional_parameters", "");
+    g.setAttribute("shift_mv_degree", "0");
+    g.setAttribute("shift_lv_degree", "0");
+    g.setAttribute("tap_step_percent", "0");
+    g.setAttribute("tap_side", "hv");
+    g.setAttribute("tap_neutral", "0");
+    g.setAttribute("tap_min", "0");
+    g.setAttribute("tap_max", "0");
+    g.setAttribute("tap_pos", "0");
+    g.setAttribute("tap_at_star_point", true);
+    g.setAttribute("tap_changer_type", "Ratio"); // pandapower 3.0+: "Ratio", "Symmetrical", or "Ideal"
+    // g.setAttribute("in_service", true); //in_service nie działa
+
+    // Economic parameters
+    g.setAttribute("Economic_parameters", "");
+    g.setAttribute("cost_per_unit_by_currency", options.cost_per_unit_by_currency || "{}");
+
+    g.setAttribute("OPF_parameters", "");
+    g.setAttribute("max_loading_percent", options.max_loading_percent != null ? String(options.max_loading_percent) : "0");
+
+    grafka.getModel().setValue(vertex, g)
+    //this.currentGraph.insertVertex(umieszczonaCell, null, 'Three Winding Transformer', -0.25, 0, 0, 0, null, true);             
+
+
+}
+
+export function configureShuntReactorAttributes(grafka, vertex, options = {}) {
+  
+    var g = mxUtils.createXmlDocument().createElement("object");
+    g.setAttribute("name", "Shunt Reactor");
+
+    //INPUT
+    g.setAttribute("Load_flow_parameters", "");
+    g.setAttribute("p_mw", options.p_mw || "0");
+    g.setAttribute("q_mvar", options.q_mvar ||  "0");
+    g.setAttribute("vn_kv", options.vn_kv || "0");
+
+    //OPTIONAL
+    g.setAttribute("Optional_parameters", "");
+    
+    g.setAttribute("step", options.step || "1");
+    g.setAttribute("max_step", options.max_step || "1");
+    g.setAttribute("step_dependency_table", options.step_dependency_table != null ? String(options.step_dependency_table) : "false");
+    g.setAttribute("shunt_characteristic_table_json", options.shunt_characteristic_table_json || "[]");
+    g.setAttribute("line_flow_step_control", options.line_flow_step_control != null ? String(options.line_flow_step_control) : "false");
+    g.setAttribute("line_flow_reference_line_id", options.line_flow_reference_line_id != null ? String(options.line_flow_reference_line_id) : "");
+    g.setAttribute("line_flow_step_table_json", options.line_flow_step_table_json || "[]");
+    g.setAttribute("line_flow_p_use_abs", options.line_flow_p_use_abs != null ? String(options.line_flow_p_use_abs) : "true");
+    g.setAttribute("line_flow_p_reference", options.line_flow_p_reference || "p_from_mw");
+    // g.setAttribute("in_service", "True"); //in_service nie działa
+
+    // Economic parameters
+    g.setAttribute("Economic_parameters", "");
+    g.setAttribute("cost_per_unit_by_currency", options.cost_per_unit_by_currency || "{}");
+
+    grafka.getModel().setValue(vertex, g)
+
+    // grafka.insertVertex(umieszczonaCell, null, 'Shunt Reactor', -0.25, 0, 0, 0, null, true);
+}
+
+export function configureCapacitorAttributes(grafka, vertex, options = {}) {            
+
+    var g = mxUtils.createXmlDocument().createElement("object");
+    g.setAttribute("name", "Capacitor");
+
+    //INPUT     
+    g.setAttribute("Load_flow_parameters", "");
+    g.setAttribute("q_mvar", options.q_mvar || "0");
+    g.setAttribute("loss_factor", options.loss_factor || "0");
+    g.setAttribute("vn_kv", options.vn_kv || "0");
+
+    //OPTIONAL
+    g.setAttribute("Optional_parameters", options.vm_pu || "");
+    g.setAttribute("step", options.step || "1");
+    g.setAttribute("max_step", options.max_step || "1");
+    // g.setAttribute("in_service", "True"); //in_service nie działa
+
+    // Economic parameters
+    g.setAttribute("Economic_parameters", "");
+    g.setAttribute("cost_per_unit_by_currency", options.cost_per_unit_by_currency || "{}");
+
+    grafka.getModel().setValue(vertex, g)
+
+    //this.currentGraph.insertVertex(umieszczonaCell, null, 'Capacitor', -0.25, 0, 0, 0, null, true);
+}
+
+export function configureLoadAttributes(grafka, vertex, options = {}) {
+
+    var g = mxUtils.createXmlDocument().createElement("object");
+    g.setAttribute("name", "Load");
+
+    //OPTIONAL
+    g.setAttribute("Load_flow_parameters", "");
+    g.setAttribute("p_mw", options.p_mw ||"0");
+    g.setAttribute("q_mvar", options.q_mvar ||"0");
+    g.setAttribute("const_z_percent", options.const_z_percent ||"0");
+    g.setAttribute("const_i_percent", options.const_i_percent ||"0");
+    g.setAttribute("sn_mva", options.sn_mva ||"0");
+    g.setAttribute("scaling", defaultScaling(options.scaling));
+    g.setAttribute("type", options.type || "Wye");
+    //g.setAttribute("in_service", "True"); //in_service nie działa
+
+    // Harmonic analysis parameters (OpenDSS)
+    // Reference: https://opendss.epri.com/HarmonicsLoadModeling.html
+    g.setAttribute("Harmonic_parameters", "");
+    g.setAttribute("spectrum", options.spectrum || "defaultload");
+    g.setAttribute("spectrum_csv", options.spectrum_csv || "");
+    g.setAttribute("pctSeriesRL", options.pctSeriesRL ?? "100");
+    g.setAttribute("conn", (options.conn || "wye").toLowerCase());
+    g.setAttribute("puXharm", options.puXharm || "0.0");
+    g.setAttribute("XRharm", options.XRharm || "6.0");
+
+    // OPF (controllable load — pandapower)
+    g.setAttribute("OPF_parameters", "");
+    g.setAttribute("controllable", String(options.controllable ?? false));
+    g.setAttribute("min_p_mw", String(options.min_p_mw ?? "0"));
+    g.setAttribute("max_p_mw", String(options.max_p_mw ?? "1000"));
+    g.setAttribute("min_q_mvar", String(options.min_q_mvar ?? "-1000"));
+    g.setAttribute("max_q_mvar", String(options.max_q_mvar ?? "1000"));
+    g.setAttribute("opf_marginal_cost_eur_per_mwh", String(options.opf_marginal_cost_eur_per_mwh ?? ""));
+    g.setAttribute("opf_cp2_eur_per_mw2", String(options.opf_cp2_eur_per_mw2 ?? ""));
+    g.setAttribute("opf_cost_currency", String(options.opf_cost_currency ?? "EUR"));
+
+    // Economic parameters
+    g.setAttribute("Economic_parameters", "");
+    g.setAttribute("cost_per_unit_by_currency", options.cost_per_unit_by_currency || "{}");
+
+    grafka.getModel().setValue(vertex, g)
+    
+    // Top-center pin; value must be empty — a visible label here is drawn at the port and would cover the tie line
+    grafka.insertVertex(vertex, null, '', 0.5, 0, 0, 0, null, true);
+    // Visible name below icon (aligned with Generator / Static Gen); synced on Apply via EditDataDialog.applyLoadValues
+    grafka.insertVertex(vertex, null, options.name || 'Load', 0.5, 1.1, 0, 0, null, true);
+}
+
+export function configureAsymmetricLoadAttributes(grafka, vertex, options = {}) {
+    var parametry = grafka.getModel().getValue(vertex);
+
+    var g = mxUtils.createXmlDocument().createElement("object");
+    g.setAttribute("name", "Asymmetric Load");
+
+    //OPTIONAL
+    g.setAttribute("Load_flow_parameters", "");
+    g.setAttribute("p_a_mw", options.p_a_mw || "0");
+    g.setAttribute("p_b_mw", options.p_b_mw || "0");
+    g.setAttribute("p_c_mw", options.p_c_mw || "0");
+
+    g.setAttribute("q_a_mvar", options.q_a_mvar || "0");
+    g.setAttribute("q_b_mvar", options.q_b_mvar || "0");
+    g.setAttribute("q_c_mvar", options.q_c_mvar || "0");
+
+    g.setAttribute("sn_mva", options.sn_mva || "0");
+    g.setAttribute("scaling", defaultScaling(options.scaling));
+    g.setAttribute("type", options.type || "Wye");
+    // g.setAttribute("in_service", "True"); //in_service nie działa
+
+    // Economic parameters
+    g.setAttribute("Economic_parameters", "");
+    g.setAttribute("cost_per_unit_by_currency", options.cost_per_unit_by_currency || "{}");
+
+    grafka.getModel().setValue(vertex, g)
+
+    grafka.insertVertex(vertex, null, '', 0.5, 0, 0, 0, null, true);
+}
+
+export function configureImpedanceAttributes(grafka, vertex, options = {}) {
+
+    var g = mxUtils.createXmlDocument().createElement("object");
+    g.setAttribute("name", options.name || "Impedance");
+
+    //INPUT
+    g.setAttribute("Load_flow_parameters", "");
+    g.setAttribute("r_pu", options.r_pu ?? options.rft_pu ?? "0");
+    g.setAttribute("x_pu", options.x_pu ?? options.xft_pu ?? "0");
+    g.setAttribute("sn_mva", options.sn_mva || "0");
+
+    // Economic parameters
+    g.setAttribute("Economic_parameters", "");
+    g.setAttribute("cost_per_unit_by_currency", options.cost_per_unit_by_currency || "{}");
+
+    grafka.getModel().setValue(vertex, g)
+
+    grafka.insertVertex(vertex, null, 'Impedance', 0.5, 1.5, 0, 0, null, true);
+}
+
+export function configureWardAttributes(grafka, vertex, options = {}) {
+    var g = mxUtils.createXmlDocument().createElement("object");
+    g.setAttribute("name", "Ward");
+
+    //INPUT
+    g.setAttribute("Load_flow_parameters", "");  
+    g.setAttribute("ps_mw", options.ps_mw || "0");
+    g.setAttribute("qs_mvar", options.qs_mvar || "0");
+    g.setAttribute("pz_mw", options.pz_mw ||"0");
+    g.setAttribute("qz_mvar", options.qz_mvar || "0");
+
+    // Economic parameters
+    g.setAttribute("Economic_parameters", "");
+    g.setAttribute("cost_per_unit_by_currency", options.cost_per_unit_by_currency || "{}");
+
+    grafka.getModel().setValue(vertex, g)
+
+    grafka.insertVertex(vertex, null, 'Ward', 0.5, 1.5, 0, 0, null, true);
+}
+
+export function configureExtendedWardAttributes(grafka, vertex, options = {}) {
+    
+    var g = mxUtils.createXmlDocument().createElement("object");
+    g.setAttribute("name", "Extended Ward");
+
+    //INPUT
+    g.setAttribute("Load_flow_parameters", "");
+    g.setAttribute("ps_mw", options.ps_mw || "0");
+    g.setAttribute("qs_mvar", options.qs_mvar || "0");
+    g.setAttribute("pz_mw", options.pz_mw || "0");
+    g.setAttribute("qz_mvar", options.qz_mvar || "0");
+
+    g.setAttribute("r_ohm", options.r_ohm || "0");
+    g.setAttribute("x_ohm", options.x_ohm || "0");
+    g.setAttribute("vm_pu", options.vm_pu || "0");
+
+    // Economic parameters
+    g.setAttribute("Economic_parameters", "");
+    g.setAttribute("cost_per_unit_by_currency", options.cost_per_unit_by_currency || "{}");
+
+    //distributed slack power flow
+    //g.setAttribute("slack_weight", "0");
+
+    grafka.getModel().setValue(vertex, g)
+
+    grafka.insertVertex(vertex, null, 'ExtendedWard', 0.5, 1.5, 0, 0, null, true);
+}
+
+export function configureMotorAttributes(grafka, vertex, options = {}) {
+   
+    var g = mxUtils.createXmlDocument().createElement("object");
+    g.setAttribute("name", "Motor");
+
+    //g.setAttribute("parameters", true);  //na potrzeby wyboru elementu z biblioteki
+
+    //INPUT
+    g.setAttribute("Load_flow_parameters", "");
+    g.setAttribute("pn_mech_mw", options.pn_mech_mw || "0");
+    g.setAttribute("cos_phi", options.cos_phi ||"0");
+
+    //Short-circuit
+    g.setAttribute("Short_circuit_parameters", "");
+    g.setAttribute("cos_phi_n", options.cos_phi_n || "0");
+    g.setAttribute("efficiency_n_percent", options.efficiency_n_percent || "0");
+    g.setAttribute("lrc_pu", options.lrc_pu || "0");
+    g.setAttribute("rx", options.rx ||"0");
+    g.setAttribute("vn_kv", options.vn_kv || "0");
+
+    //OPTIONAL
+    g.setAttribute("Optional_parameters", "");
+    g.setAttribute("efficiency_percent", options.efficiency_percent ||"0");
+    g.setAttribute("loading_percent", options.loading_percent || "0");
+    g.setAttribute("scaling", defaultScaling(options.scaling));
+    // g.setAttribute("in_service", "True");  //in_service nie działa                
+
+    // Economic parameters
+    g.setAttribute("Economic_parameters", "");
+    g.setAttribute("cost_per_unit_by_currency", options.cost_per_unit_by_currency || "{}");
+
+    grafka.getModel().setValue(vertex, g)
+
+    // Top feed from busbar — slightly below SVG circle apex so the stroke meets the visible ring (image padding)
+    grafka.insertVertex(vertex, null, '', 0.5, 0.3, 0, 0, null, true);
+}
+
+export function configureStorageAttributes(grafka, vertex, options = {}) {
+
+    var g = mxUtils.createXmlDocument().createElement("object");
+    g.setAttribute("name", options.name || "Storage");
+
+    // Load flow parameters (pandapower + OpenDSS shared)
+    g.setAttribute("Load_flow_parameters", "");
+    g.setAttribute("p_mw", options.p_mw || "0");
+    g.setAttribute("q_mvar", options.q_mvar || "0");
+    g.setAttribute("max_e_mwh", options.max_e_mwh || "0");
+    g.setAttribute("min_e_mwh", options.min_e_mwh || "0");
+    g.setAttribute("soc_percent", options.soc_percent || "0");
+    g.setAttribute("sn_mva", options.sn_mva || "0");
+    g.setAttribute("scaling", defaultScaling(options.scaling));
+    g.setAttribute("type", options.type || "");
+    g.setAttribute("conn", options.conn || "wye");
+    g.setAttribute("phases", String(options.phases ?? 3));
+    // g.setAttribute("in_service", "True");
+
+    // Optimal Power Flow parameters (pandapower OPF)
+    g.setAttribute("OPF_parameters", "");
+    g.setAttribute("controllable", String(options.controllable ?? false));
+    g.setAttribute("max_p_mw", String(options.max_p_mw ?? 0));
+    g.setAttribute("min_p_mw", String(options.min_p_mw ?? 0));
+    g.setAttribute("max_q_mvar", String(options.max_q_mvar ?? 0));
+    g.setAttribute("min_q_mvar", String(options.min_q_mvar ?? 0));
+    g.setAttribute("opf_marginal_cost_eur_per_mwh", String(options.opf_marginal_cost_eur_per_mwh ?? ""));
+    g.setAttribute("opf_cp2_eur_per_mw2", String(options.opf_cp2_eur_per_mw2 ?? ""));
+    g.setAttribute("opf_cost_currency", String(options.opf_cost_currency ?? "EUR"));
+
+    // OpenDSS-specific parameters (https://opendss.epri.com/Properties5.html)
+    g.setAttribute("OpenDSS_parameters", "");
+    g.setAttribute("state", options.state || "IDLING");
+    g.setAttribute("disp_mode", options.disp_mode || "DEFAULT");
+    g.setAttribute("pct_charge", String(options.pct_charge ?? 100));
+    g.setAttribute("pct_discharge", String(options.pct_discharge ?? 100));
+    g.setAttribute("pct_eff_charge", String(options.pct_eff_charge ?? 90));
+    g.setAttribute("pct_eff_discharge", String(options.pct_eff_discharge ?? 90));
+    g.setAttribute("pct_idling_kw", String(options.pct_idling_kw ?? 1));
+    g.setAttribute("pct_idling_kvar", String(options.pct_idling_kvar ?? 0));
+    g.setAttribute("discharge_trigger", String(options.discharge_trigger ?? 0));
+    g.setAttribute("charge_trigger", String(options.charge_trigger ?? 0));
+    g.setAttribute("time_charge_trig", String(options.time_charge_trig ?? 2.0));
+    g.setAttribute("spectrum", options.spectrum || "default");
+
+    // Economic parameters
+    g.setAttribute("Economic_parameters", "");
+    g.setAttribute("cost_per_unit_by_currency", options.cost_per_unit_by_currency || "{}");
+
+    grafka.getModel().setValue(vertex, g)
+
+    grafka.insertVertex(vertex, null, 'Storage', 0.5, 1.5, 0, 0, null, true);
+}
+
+export function configureLoad1phAttributes(grafka, vertex, options = {}) {
+    var g = mxUtils.createXmlDocument().createElement("object");
+    g.setAttribute("name", options.name || "Load 1ph");
+    g.setAttribute("OpenDSS_parameters", "");
+    g.setAttribute("p_kw", options.p_kw ?? "0");
+    g.setAttribute("q_kvar", options.q_kvar ?? "0");
+    g.setAttribute("kv", options.kv ?? "");
+    g.setAttribute("pf", options.pf ?? "1.0");
+    g.setAttribute("phase", String(options.phase ?? 1));
+    g.setAttribute("conn", (options.conn || "wye").toLowerCase());
+    g.setAttribute("spectrum", options.spectrum || "defaultload");
+    g.setAttribute("pctSeriesRL", String(options.pctSeriesRL ?? 100));
+    g.setAttribute("in_service", String(options.in_service !== false));
+    grafka.getModel().setValue(vertex, g);
+    grafka.insertVertex(vertex, null, '', 0.5, 0, 0, 0, null, true);
+    grafka.insertVertex(vertex, null, options.name || 'Load 1ph', 0.5, 1.1, 0, 0, null, true);
+}
+
+export function configureSource1phAttributes(grafka, vertex, options = {}) {
+    var g = mxUtils.createXmlDocument().createElement("object");
+    g.setAttribute("name", options.name || "Source 1ph");
+    g.setAttribute("OpenDSS_parameters", "");
+    g.setAttribute("vm_pu", options.vm_pu ?? "1.0");
+    g.setAttribute("va_degree", options.va_degree ?? "0");
+    g.setAttribute("s_sc_max_mva", options.s_sc_max_mva ?? "1000");
+    g.setAttribute("phase", String(options.phase ?? 1));
+    g.setAttribute("conn", (options.conn || "wye").toLowerCase());
+    g.setAttribute("in_service", String(options.in_service !== false));
+    grafka.getModel().setValue(vertex, g);
+    grafka.insertVertex(vertex, null, options.name || 'Source 1ph', 0.5, 1.1, 0, 0, null, true);
+}
+
+export function configureGenerator1phAttributes(grafka, vertex, options = {}) {
+    var g = mxUtils.createXmlDocument().createElement("object");
+    g.setAttribute("name", options.name || "Generator 1ph");
+    g.setAttribute("OpenDSS_parameters", "");
+    g.setAttribute("p_kw", options.p_kw ?? "0");
+    g.setAttribute("q_kvar", options.q_kvar ?? "0");
+    g.setAttribute("kv", options.kv ?? "");
+    g.setAttribute("sn_kva", options.sn_kva ?? "");
+    g.setAttribute("model", String(options.model ?? 1));
+    g.setAttribute("phase", String(options.phase ?? 1));
+    g.setAttribute("conn", (options.conn || "wye").toLowerCase());
+    g.setAttribute("spectrum", options.spectrum || "defaultgen");
+    g.setAttribute("in_service", String(options.in_service !== false));
+    grafka.getModel().setValue(vertex, g);
+    grafka.insertVertex(vertex, null, options.name || 'Generator 1ph', 0.5, 1.1, 0, 0, null, true);
+}
+
+export function configureTransformer1phAttributes(grafka, vertex, options = {}) {
+    var g = mxUtils.createXmlDocument().createElement("object");
+    g.setAttribute("name", options.name || "Transformer 1ph");
+    g.setAttribute("OpenDSS_parameters", "");
+    g.setAttribute("sn_kva", String(options.sn_kva ?? 25));
+    g.setAttribute("vk_percent", String(options.vk_percent ?? 2.0));
+    g.setAttribute("vkr_percent", String(options.vkr_percent ?? 0.6));
+    g.setAttribute("vn_hv_kv", String(options.vn_hv_kv ?? 7.2));
+    g.setAttribute("vn_lv_kv", String(options.vn_lv_kv ?? 0.12));
+    g.setAttribute("phase", String(options.phase ?? 1));
+    g.setAttribute("conn", (options.conn || "wye").toLowerCase());
+    g.setAttribute("tap_pos", String(options.tap_pos ?? 0));
+    g.setAttribute("in_service", String(options.in_service !== false));
+    grafka.getModel().setValue(vertex, g);
+    grafka.insertVertex(vertex, null, options.name || 'Transformer 1ph', 0.5, 1.1, 0, 0, null, true);
+}
+
+export function configureLine1phAttributes(grafka, edge, options = {}) {
+    var g = mxUtils.createXmlDocument().createElement("object");
+    g.setAttribute("name", options.name || "Line 1ph");
+    g.setAttribute("OpenDSS_parameters", "");
+    g.setAttribute("length_km", String(options.length_km ?? 1));
+    g.setAttribute("r_ohm_per_km", String(options.r_ohm_per_km ?? 0.122));
+    g.setAttribute("x_ohm_per_km", String(options.x_ohm_per_km ?? 0.112));
+    g.setAttribute("c_nf_per_km", String(options.c_nf_per_km ?? 0));
+    g.setAttribute("phase", String(options.phase ?? 1));
+    g.setAttribute("conn", (options.conn || "wye").toLowerCase());
+    g.setAttribute("in_service", String(options.in_service !== false));
+    grafka.getModel().setValue(edge, g);
+}
+
+export function configurePVSystemAttributes(grafka, vertex, options = {}) {
+    var g = mxUtils.createXmlDocument().createElement("object");
+    g.setAttribute("name", options.name || "PVSystem");
+
+    g.setAttribute("Load_flow_parameters", "");
+    g.setAttribute("irradiance", String(options.irradiance ?? 1.0));
+    g.setAttribute("pmpp", String(options.pmpp ?? 100.0));
+    g.setAttribute("temperature", String(options.temperature ?? 25.0));
+    g.setAttribute("phases", String(options.phases ?? 3));
+    g.setAttribute("kv", String(options.kv ?? 0.4));
+    g.setAttribute("pf", String(options.pf ?? 1.0));
+    g.setAttribute("kvar", String(options.kvar ?? 0.0));
+    g.setAttribute("kva", String(options.kva ?? options.pmpp ?? 100.0));
+    g.setAttribute("cutin", String(options.cutin ?? 0.1));
+    g.setAttribute("cutout", String(options.cutout ?? 0.1));
+    g.setAttribute("conn", options.conn || "wye");
+    g.setAttribute("model", String(options.model ?? 1));
+    g.setAttribute("vmaxpu", String(options.vmaxpu ?? 1.1));
+    g.setAttribute("vminpu", String(options.vminpu ?? 0.9));
+    g.setAttribute("pmpp_percent", String(options.pmpp_percent ?? 100.0));
+    g.setAttribute("in_service", String(options.in_service !== undefined ? options.in_service : true));
+
+    g.setAttribute("Short_circuit_parameters", "");
+    g.setAttribute("spectrum", options.spectrum || "default");
+    g.setAttribute("spectrum_csv", options.spectrum_csv || "");
+    g.setAttribute("basefreq", String(options.basefreq ?? 50.0));
+    g.setAttribute("balanced", String(options.balanced ?? false));
+
+    g.setAttribute("Economic_parameters", "");
+    g.setAttribute("cost_per_unit_by_currency", options.cost_per_unit_by_currency || "0");
+
+    grafka.getModel().setValue(vertex, g);
+    grafka.insertVertex(vertex, null, options.name || 'PVSystem', 0.5, 1.1, 0, 0, null, true);
+}
+
+export function configureSVCAttributes(grafka, vertex, options = {}) {
+
+    var g = mxUtils.createXmlDocument().createElement("object");
+    g.setAttribute("name", "SVC");
+
+    //INPUT                
+    g.setAttribute("x_l_ohm", options.x_l_ohm || "0");
+    g.setAttribute("x_cvar_ohm", options.x_cvar_ohm || "0");
+    g.setAttribute("set_vm_pu", options.set_vm_pu || "0");
+    g.setAttribute("thyristor_firing_angle_degree",  options.thyristor_firing_angle_degree ||"0");
+
+    //OPTIONAL                
+    g.setAttribute("controllable", options.controllable || "True");
+    g.setAttribute("min_angle_degree", options.min_angle_degree || "90");
+    g.setAttribute("max_angle_degree", options.max_angle_degree || "180");
+
+    // Economic parameters
+    g.setAttribute("Economic_parameters", "");
+    g.setAttribute("cost_per_unit_by_currency", options.cost_per_unit_by_currency || "{}");
+
+    grafka.getModel().setValue(vertex, g)
+
+    grafka.insertVertex(vertex, null, 'SVC', 0.5, 1.5, 0, 0, null, true);
+}
+
+export function configureTCSCAttributes(grafka, vertex, options = {}) {
+
+    var g = mxUtils.createXmlDocument().createElement("object");
+    g.setAttribute("name", "TCSC");
+
+    //INPUT                
+    g.setAttribute("x_l_ohm", options.x_l_ohm ||"0");
+    g.setAttribute("x_cvar_ohm", options.x_cvar_ohm || "0");
+    g.setAttribute("set_p_to_mw", options.set_p_to_mw || "0");
+    g.setAttribute("thyristor_firing_angle_degree", options.thyristor_firing_angle_degree || "0");
+
+    //OPTIONAL                
+    g.setAttribute("controllable", options.controllable || "True");
+    g.setAttribute("min_angle_degree", options.min_angle_degree || "90");
+    g.setAttribute("max_angle_degree", options.max_angle_degree || "180");
+
+    // Economic parameters
+    g.setAttribute("Economic_parameters", "");
+    g.setAttribute("cost_per_unit_by_currency", options.cost_per_unit_by_currency || "{}");
+
+    grafka.getModel().setValue(vertex, g)
+
+    grafka.insertVertex(vertex, null, 'TCSC', 0.5, 1.5, 0, 0, null, true);
+}
+
+export function configureSSCAttributes(grafka, vertex, options = {}) {
+    var parametry = grafka.getModel().getValue(vertex);
+
+    var g = mxUtils.createXmlDocument().createElement("object");
+    g.setAttribute("name", "SSC");
+
+    //INPUT                
+    g.setAttribute("r_ohm", options.r_ohm || "0");
+    g.setAttribute("x_ohm", options.x_ohm || "0");
+    g.setAttribute("set_vm_pu", options.set_vm_pu || "0");
+    g.setAttribute("vm_internal_pu", options.vm_internal_pu || "0");
+    g.setAttribute("va_internal_degree", options.va_internal_degree || "0");
+
+    //OPTIONAL                
+    g.setAttribute("controllable", options.controllable || "True");
+
+    // Economic parameters
+    g.setAttribute("Economic_parameters", "");
+    g.setAttribute("cost_per_unit_by_currency", options.cost_per_unit_by_currency || "{}");
+
+    grafka.getModel().setValue(vertex, g)
+
+    grafka.insertVertex(vertex, null, 'SSC', 0.5, 1.5, 0, 0, null, true);
+}
+
+export function configureDCLineAttributes(grafka, vertex, options = {}) {
+    var parametry = grafka.getModel().getValue(vertex);
+
+    var g = mxUtils.createXmlDocument().createElement("object");
+    g.setAttribute("name", "DC Line");
+    //INPUT
+    g.setAttribute("Load_flow_parameters", "");  
+    g.setAttribute("p_mw", options.p_mw || "0");
+    g.setAttribute("loss_percent", options.loss_percent || "0");
+    g.setAttribute("loss_mw", options.loss_mw || "0");
+    g.setAttribute("vm_from_pu", options.vm_from_pu || "0");
+    g.setAttribute("vm_to_pu", options.vm_to_pu || "0");
+
+    // OPF (pandapower dcline — https://pandapower.readthedocs.io/en/latest/opf/pypower_run.html)
+    g.setAttribute("OPF_parameters", "");
+    g.setAttribute("max_p_mw", String(options.max_p_mw ?? "10"));
+    g.setAttribute("min_q_from_mvar", String(options.min_q_from_mvar ?? ""));
+    g.setAttribute("max_q_from_mvar", String(options.max_q_from_mvar ?? ""));
+    g.setAttribute("min_q_to_mvar", String(options.min_q_to_mvar ?? ""));
+    g.setAttribute("max_q_to_mvar", String(options.max_q_to_mvar ?? ""));
+    g.setAttribute("opf_marginal_cost_eur_per_mwh", String(options.opf_marginal_cost_eur_per_mwh ?? ""));
+    g.setAttribute("opf_cp2_eur_per_mw2", String(options.opf_cp2_eur_per_mw2 ?? ""));
+    g.setAttribute("opf_cost_currency", String(options.opf_cost_currency ?? "EUR"));
+
+    // Economic parameters
+    g.setAttribute("Economic_parameters", "");
+    g.setAttribute("cost_per_unit_by_currency", options.cost_per_unit_by_currency || "{}");
+
+    //OPTIONAL
+    //g.setAttribute("in_service", "True"); //in_service nie działa                               
+
+    grafka.getModel().setValue(vertex, g) 
+
+    grafka.insertVertex(vertex, null, '', 0.5, 0.5, 0, 0, null, true);
+}
+
+
+export function configureLineAttributes(grafka, vertex, options = {}) {
+    var parametry = grafka.getModel().getValue(vertex);
+
+    var g = mxUtils.createXmlDocument().createElement("object");
+
+
+    g.setAttribute("from_bus", options.from_bus || "");
+    g.setAttribute("to_bus", options.to_bus || "");
+    g.setAttribute("length_km", options.length_km || "0");
+    g.setAttribute("parallel", options.parallel || "1");
+    g.setAttribute("df", options.df || "1");
+    //możliwość wyboru z biblioteki
+    g.setAttribute("parameters", true);
+    g.setAttribute("name", options.name || "Line");
+
+    //INPUT
+    g.setAttribute("Load_flow_parameters", "");  
+    g.setAttribute("r_ohm_per_km", options.r_ohm_per_km || "0");
+    g.setAttribute("x_ohm_per_km", options.x_ohm_per_km || "0");
+    g.setAttribute("c_nf_per_km", options.c_nf_per_km || "0");
+    g.setAttribute("g_us_per_km", options.g_us_per_km || "0");
+    g.setAttribute("max_i_ka", options.max_i_ka || "1");
+    g.setAttribute("type", options.type || "cs");
+
+    //Short circuit parameters
+    g.setAttribute("r0_ohm_per_km", options.r0_ohm_per_km || "0.1");
+    g.setAttribute("x0_ohm_per_km", options.x0_ohm_per_km || "0.1");
+    g.setAttribute("c0_nf_per_km", options.c0_nf_per_km || "0.1");
+    g.setAttribute("endtemp_degree", "0");  
+
+    g.setAttribute("OPF_parameters", "");
+    g.setAttribute("max_loading_percent", options.max_loading_percent != null ? String(options.max_loading_percent) : "0");
+
+    // Economic parameters
+    g.setAttribute("Economic_parameters", "");
+    g.setAttribute("cost_per_unit_by_currency", options.cost_per_unit_by_currency || "0");
+
+    grafka.getModel().setValue(vertex, g) 
+}
+
+export function configureDcBusAttributes(grafka, vertex, options = {}) {
+    var g = mxUtils.createXmlDocument().createElement("object");
+    
+    g.setAttribute("name", options.name || "DC Bus");
+    g.setAttribute("Load_flow_parameters", "");
+    g.setAttribute("vn_kv", options.vn_kv || "0");
+    
+    // Economic parameters
+    g.setAttribute("Economic_parameters", "");
+    g.setAttribute("cost_per_unit_by_currency", options.cost_per_unit_by_currency || "{}");
+    
+    grafka.getModel().setValue(vertex, g);
+    grafka.insertVertex(vertex, null, options.name || "DC Bus", 0, -0.5, 0, 0, null, true);
+}
+
+export function configureLoadDcAttributes(grafka, vertex, options = {}) {
+    var g = mxUtils.createXmlDocument().createElement("object");
+    g.setAttribute("name", "Load DC");
+    
+    g.setAttribute("Load_flow_parameters", "");
+    g.setAttribute("p_mw", options.p_mw || "0");
+    
+    // Economic parameters
+    g.setAttribute("Economic_parameters", "");
+    g.setAttribute("cost_per_unit_by_currency", options.cost_per_unit_by_currency || "{}");
+    
+    grafka.getModel().setValue(vertex, g);
+    grafka.insertVertex(vertex, null, '', 0.5, 0, 0, 0, null, true);
+}
+
+export function configureSourceDcAttributes(grafka, vertex, options = {}) {
+    var g = mxUtils.createXmlDocument().createElement("object");
+    g.setAttribute("name", "Source DC");
+    
+    g.setAttribute("Load_flow_parameters", "");
+    g.setAttribute("vm_pu", options.vm_pu || "1.0");
+    
+    // Economic parameters
+    g.setAttribute("Economic_parameters", "");
+    g.setAttribute("cost_per_unit_by_currency", options.cost_per_unit_by_currency || "{}");
+    
+    grafka.getModel().setValue(vertex, g);
+    grafka.insertVertex(vertex, null, 'Source DC', 0.5, -0.25, 0, 0, null, true);
+}
+
+/** Update Switch cell style to show closed or open symbol based on closed attribute */
+export function updateSwitchCellStyle(grafka, vertex, closed) {
+    if (!grafka || !vertex) return;
+    var style = grafka.getModel().getStyle(vertex) || "";
+    if (typeof style !== "string" || style.indexOf("shapeELXXX=Switch") < 0) return;
+    var imgClosed = "images/electrical/sym-switch-closed.svg";
+    var imgOpen = "images/electrical/sym-switch.svg";
+    var newImg = (closed === true || closed === "true") ? imgClosed : imgOpen;
+    var newStyle = style.replace(/image=images\/electrical\/sym-switch(-closed)?\.svg/g, "image=" + newImg);
+    if (newStyle !== style) grafka.setCellStyle(newStyle, [vertex]);
+}
+
+export function configureSwitchAttributes(grafka, vertex, options = {}) {
+    var g = mxUtils.createXmlDocument().createElement("object");
+    g.setAttribute("name", options.name || "Switch");
+    
+    g.setAttribute("Load_flow_parameters", "");
+    g.setAttribute("et", options.et || "l"); // element type: 'b'=bus-bus, 'l'=line, 't'=trafo, 't3'=trafo3w
+    g.setAttribute("type", options.type || "CB"); // CB, LS, LBS, DS (pandapower)
+    var closed = options.closed !== undefined ? options.closed : true;
+    g.setAttribute("closed", closed);
+    g.setAttribute("z_ohm", options.z_ohm || "0.0");
+    g.setAttribute("in_ka", options.in_ka !== undefined ? String(options.in_ka) : "0");
+    
+    // Economic parameters
+    g.setAttribute("Economic_parameters", "");
+    g.setAttribute("cost_per_unit_by_currency", options.cost_per_unit_by_currency || "{}");
+
+    // Protection coordination defaults. The Switch dialog Protection tab populates
+    // these for users who want OC relays / fuses; backend reads them from the JSON
+    // payload and instantiates pandapower.protection devices on the matching switch.
+    g.setAttribute("Protection_parameters", "");
+    g.setAttribute("protection_type", options.protection_type || "none");
+    g.setAttribute("oc_relay_type", options.oc_relay_type || "DTOC");
+    g.setAttribute("curve_type", options.curve_type || "standard_inverse");
+    g.setAttribute("tms", options.tms !== undefined ? String(options.tms) : "1.0");
+    g.setAttribute("t_grade", options.t_grade !== undefined ? String(options.t_grade) : "0.5");
+    g.setAttribute("t_gg", options.t_gg !== undefined ? String(options.t_gg) : "0.07");
+    g.setAttribute("t_g", options.t_g !== undefined ? String(options.t_g) : "0.5");
+    g.setAttribute("t_diff", options.t_diff !== undefined ? String(options.t_diff) : "0.3");
+    g.setAttribute("pickup_mode", options.pickup_mode || "auto");
+    g.setAttribute("I_s_a", options.I_s_a !== undefined ? String(options.I_s_a) : "0");
+    g.setAttribute("I_g_a", options.I_g_a !== undefined ? String(options.I_g_a) : "0");
+    g.setAttribute("I_gg_a", options.I_gg_a !== undefined ? String(options.I_gg_a) : "0");
+    g.setAttribute("fuse_type", options.fuse_type || "");
+    g.setAttribute("fuse_mode", options.fuse_mode || "library");
+    g.setAttribute("fuse_custom_std_json", options.fuse_custom_std_json != null ? String(options.fuse_custom_std_json) : "");
+    g.setAttribute("rated_i_a", options.rated_i_a !== undefined ? String(options.rated_i_a) : "0");
+    g.setAttribute("overload_factor", options.overload_factor !== undefined ? String(options.overload_factor) : "1.25");
+    g.setAttribute("ct_current_factor", options.ct_current_factor !== undefined ? String(options.ct_current_factor) : "1.2");
+    g.setAttribute("safety_factor", options.safety_factor !== undefined ? String(options.safety_factor) : "1.0");
+
+    // Pandapower JSON import: branch refs when only one graph edge is drawn (Switch ↔ Bus).
+    if (options.pp_import_bus) {
+        g.setAttribute("pp_import_bus", String(options.pp_import_bus));
+    }
+    if (options.pp_import_element) {
+        g.setAttribute("pp_import_element", String(options.pp_import_element));
+    }
+
+    grafka.getModel().setValue(vertex, g);
+    updateSwitchCellStyle(grafka, vertex, closed);
+}
+
+export function configureVscAttributes(grafka, vertex, options = {}) {
+    var g = mxUtils.createXmlDocument().createElement("object");
+    g.setAttribute("name", options.name || "VSC");
+    
+    // VSC connects AC bus to DC bus - connections detected from diagram edges
+    g.setAttribute("Load_flow_parameters", "");
+    g.setAttribute("r_ohm", options.r_ohm || "0.01");         // Coupling transformer resistance
+    g.setAttribute("x_ohm", options.x_ohm || "0.1");          // Coupling transformer reactance
+    g.setAttribute("r_dc_ohm", options.r_dc_ohm || "0.01");   // Internal DC resistance
+    g.setAttribute("control_mode_ac", options.control_mode_ac || "vm_pu");  // 'vm_pu' or 'q_mvar'
+    g.setAttribute("control_value_ac", options.control_value_ac || "1.0");  // AC control setpoint
+    g.setAttribute("control_mode_dc", options.control_mode_dc || "p_mw");   // 'vm_pu' or 'p_mw'
+    g.setAttribute("control_value_dc", options.control_value_dc || "0.0");  // DC control setpoint
+    g.setAttribute("in_service", options.in_service !== undefined ? options.in_service : true);
+    
+    // Economic parameters
+    g.setAttribute("Economic_parameters", "");
+    g.setAttribute("cost_per_unit_by_currency", options.cost_per_unit_by_currency || "{}");
+    
+    grafka.getModel().setValue(vertex, g);
+    grafka.insertVertex(vertex, null, options.name || 'VSC', 0.5, 1.5, 0, 0, null, true);
+}
+
+export function configureB2bVscAttributes(grafka, vertex, options = {}) {
+    var g = mxUtils.createXmlDocument().createElement("object");
+    g.setAttribute("name", options.name || "B2B VSC");
+    
+    // B2B VSC connects AC bus to DC bus - connections detected from diagram edges
+    g.setAttribute("Load_flow_parameters", "");
+    g.setAttribute("r_ohm", options.r_ohm || "0.01");         // Coupling transformer resistance
+    g.setAttribute("x_ohm", options.x_ohm || "0.1");          // Coupling transformer reactance
+    g.setAttribute("r_dc_ohm", options.r_dc_ohm || "0.01");   // Internal DC resistance
+    g.setAttribute("control_mode_ac", options.control_mode_ac || "vm_pu");  // 'vm_pu' or 'q_mvar'
+    g.setAttribute("control_value_ac", options.control_value_ac || "1.0");  // AC control setpoint
+    g.setAttribute("control_mode_dc", options.control_mode_dc || "p_mw");   // 'vm_pu' or 'p_mw'
+    g.setAttribute("control_value_dc", options.control_value_dc || "0.0");  // DC control setpoint
+    g.setAttribute("in_service", options.in_service !== undefined ? options.in_service : true);
+    
+    // Economic parameters
+    g.setAttribute("Economic_parameters", "");
+    g.setAttribute("cost_per_unit_by_currency", options.cost_per_unit_by_currency || "{}");
+    
+    grafka.getModel().setValue(vertex, g);
+    grafka.insertVertex(vertex, null, options.name || 'B2B VSC', 0.5, 1.5, 0, 0, null, true);
+}
+
+// Make all configure functions globally available for app.min.js
+if (typeof window !== 'undefined') {
+    window.configureExternalGridAttributes = configureExternalGridAttributes;
+    window.configureGeneratorAttributes = configureGeneratorAttributes;
+    window.configureStaticGeneratorAttributes = configureStaticGeneratorAttributes;
+    window.configureAsymmetricStaticGeneratorAttributes = configureAsymmetricStaticGeneratorAttributes;
+    window.configureBusAttributes = configureBusAttributes;
+    window.configureTransformerAttributes = configureTransformerAttributes;
+    window.configureThreeWindingTransformerAttributes = configureThreeWindingTransformerAttributes;
+    window.configureShuntReactorAttributes = configureShuntReactorAttributes;
+    window.configureCapacitorAttributes = configureCapacitorAttributes;
+    window.configureLoadAttributes = configureLoadAttributes;
+    window.configureAsymmetricLoadAttributes = configureAsymmetricLoadAttributes;
+    window.configureImpedanceAttributes = configureImpedanceAttributes;
+    window.configureWardAttributes = configureWardAttributes;
+    window.configureExtendedWardAttributes = configureExtendedWardAttributes;
+    window.configureMotorAttributes = configureMotorAttributes;
+    window.configureStorageAttributes = configureStorageAttributes;
+    window.configurePVSystemAttributes = configurePVSystemAttributes;
+    window.configureLoad1phAttributes = configureLoad1phAttributes;
+    window.configureSource1phAttributes = configureSource1phAttributes;
+    window.configureGenerator1phAttributes = configureGenerator1phAttributes;
+    window.configureTransformer1phAttributes = configureTransformer1phAttributes;
+    window.configureLine1phAttributes = configureLine1phAttributes;
+    window.configureSVCAttributes = configureSVCAttributes;
+    window.configureTCSCAttributes = configureTCSCAttributes;
+    window.configureSSCAttributes = configureSSCAttributes;
+    window.configureDCLineAttributes = configureDCLineAttributes;
+    window.configureLineAttributes = configureLineAttributes;
+    window.configureDcBusAttributes = configureDcBusAttributes;
+    window.configureLoadDcAttributes = configureLoadDcAttributes;
+    window.configureSourceDcAttributes = configureSourceDcAttributes;
+    window.configureSwitchAttributes = configureSwitchAttributes;
+    window.updateSwitchCellStyle = updateSwitchCellStyle;
+    window.configureVscAttributes = configureVscAttributes;
+    window.configureB2bVscAttributes = configureB2bVscAttributes;
+}
+
+
+

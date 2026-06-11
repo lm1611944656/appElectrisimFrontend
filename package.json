@@ -1,0 +1,15 @@
+{
+  "scripts": {
+    "prepare-deploy": "node scripts/prepare-deploy.js",
+    "deploy:dev": "cross-env NODE_ENV=development npm run prepare-deploy",
+    "deploy:prod": "npm run minify && cross-env NODE_ENV=production npm run prepare-deploy",
+    "minify": "node scripts/minify-js.js"
+  },
+  "dependencies": {
+    "nodemailer": "^7.0.3"
+  },
+  "devDependencies": {
+    "cross-env": "^10.1.0",
+    "terser": "^5.36.0"
+  }
+}

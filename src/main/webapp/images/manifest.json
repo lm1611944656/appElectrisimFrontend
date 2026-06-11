@@ -1,0 +1,22 @@
+{
+    "name": "electrisim.com",
+    "short_name": "Electrisim",
+    "description": "electrisim.com",
+    "icons": [
+        {
+            "src": "./logo_Electrisim_removebg-preview.png",
+            "sizes": "196x196",
+            "type": "image/png",
+            "purpose": "any maskable"
+        },
+        {
+            "src": "./logo_Electrisim_removebg-preview.png",
+            "sizes": "512x512",
+            "type": "image/png"
+        }
+    ],
+    "theme_color": "#48d800",
+    "background_color": "#ffffff",
+    "display": "fullscreen",
+    "start_url": "../index.html"
+}
